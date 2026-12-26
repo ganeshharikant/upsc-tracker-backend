@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS study_pauses;
+DROP TABLE IF EXISTS slots;

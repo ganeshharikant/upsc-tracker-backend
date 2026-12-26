@@ -13,6 +13,7 @@ import (
 	"upsc-tracker-backend/internal/challenge"
 	"upsc-tracker-backend/internal/database"
 	"upsc-tracker-backend/internal/router"
+	"upsc-tracker-backend/internal/session"
 	"upsc-tracker-backend/internal/subject"
 	"upsc-tracker-backend/internal/user"
 	"upsc-tracker-backend/migrations"
@@ -38,12 +39,17 @@ func buildRouter(pool *pgxpool.Pool, cookieSecure bool) http.Handler {
 	subjectSvc := subject.NewService(subjectRepo)
 	subjectHandler := subject.NewHandler(subjectSvc)
 
+	sessionRepo := session.NewPGRepository(pool)
+	sessionSvc := session.NewService(sessionRepo, 1)
+	sessionHandler := session.NewHandler(sessionSvc)
+
 	return router.New(&router.Dependencies{
 		AuthService:      authSvc,
 		AuthHandler:      authHandler,
 		UserHandler:      userHandler,
 		ChallengeHandler: challengeHandler,
 		SubjectHandler:   subjectHandler,
+		SessionHandler:   sessionHandler,
 	})
 }
 

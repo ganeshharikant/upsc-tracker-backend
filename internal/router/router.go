@@ -7,6 +7,7 @@ import (
 
 	"upsc-tracker-backend/internal/auth"
 	"upsc-tracker-backend/internal/challenge"
+	"upsc-tracker-backend/internal/session"
 	"upsc-tracker-backend/internal/subject"
 	"upsc-tracker-backend/internal/user"
 )
@@ -17,6 +18,7 @@ type Dependencies struct {
 	UserHandler      *user.Handler
 	ChallengeHandler *challenge.Handler
 	SubjectHandler   *subject.Handler
+	SessionHandler   *session.Handler
 }
 
 func New(deps *Dependencies) http.Handler {
@@ -51,6 +53,14 @@ func New(deps *Dependencies) http.Handler {
 			priv.Post("/subjects", deps.SubjectHandler.Create)
 			priv.Get("/subjects/{id}", deps.SubjectHandler.Get)
 			priv.Patch("/subjects/{id}", deps.SubjectHandler.Rename)
+
+			priv.Post("/slots", deps.SessionHandler.Start)
+			priv.Get("/slots/active", deps.SessionHandler.GetActive)
+			priv.Get("/slots/{id}", deps.SessionHandler.GetByID)
+			priv.Post("/slots/{id}/pause", deps.SessionHandler.Pause)
+			priv.Post("/slots/{id}/resume", deps.SessionHandler.Resume)
+			priv.Post("/slots/{id}/heartbeat", deps.SessionHandler.Heartbeat)
+			priv.Post("/slots/{id}/stop", deps.SessionHandler.Stop)
 		})
 	})
 
