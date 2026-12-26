@@ -1,0 +1,6 @@
+DROP TABLE IF EXISTS avatars;
+DROP TABLE IF EXISTS login_sessions;
+DROP TABLE IF EXISTS invitations;
+DROP TABLE IF EXISTS challenge_members;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS challenges;
