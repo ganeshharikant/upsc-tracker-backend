@@ -7,29 +7,20 @@ import (
 	"os"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"upsc-tracker-backend/internal/auth"
+	"upsc-tracker-backend/internal/challenge"
 	"upsc-tracker-backend/internal/database"
-	"upsc-tracker-backend/internal/httpx"
+	"upsc-tracker-backend/internal/router"
+	"upsc-tracker-backend/internal/subject"
 	"upsc-tracker-backend/internal/user"
 	"upsc-tracker-backend/migrations"
 )
 
-func router() http.Handler {
-	return newRouter(nil, false)
-}
-
-func newRouter(pool *pgxpool.Pool, cookieSecure bool) http.Handler {
-	r := chi.NewRouter()
-	r.Get("/health", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok"}`))
-	})
-
+func buildRouter(pool *pgxpool.Pool, cookieSecure bool) http.Handler {
 	if pool == nil {
-		return r
+		return router.New(nil)
 	}
 
 	authRepo := auth.NewPGRepository(pool)
@@ -39,48 +30,21 @@ func newRouter(pool *pgxpool.Pool, cookieSecure bool) http.Handler {
 	userRepo := user.NewPGRepository(pool)
 	userHandler := user.NewHandler(userRepo)
 
-	r.Route("/api/v1", func(api chi.Router) {
-		api.Post("/auth/register", authHandler.Register)
-		api.Post("/auth/login", authHandler.Login)
-		api.Post("/auth/logout", authHandler.Logout)
+	challengeRepo := challenge.NewPGRepository(pool)
+	challengeSvc := challenge.NewService(challengeRepo, 1)
+	challengeHandler := challenge.NewHandler(challengeSvc)
 
-		api.Group(func(priv chi.Router) {
-			priv.Use(auth.RequireAuth(authSvc))
-			priv.Get("/users/me", userHandler.GetMe)
-			priv.Put("/users/me/avatar", userHandler.UploadMyAvatar)
-			priv.Get("/users/me/avatar", userHandler.GetMyAvatar)
-			priv.Put("/users/{id}/avatar", userHandler.UploadUserAvatar)
-			priv.Get("/users/{id}/avatar", userHandler.GetUserAvatar)
-			priv.Get("/challenges/current", func(w http.ResponseWriter, req *http.Request) {
-				var id int64
-				var name string
-				var durationDays, participantLimit int
-				var timezone string
-				var startDate *time.Time
-				err := pool.QueryRow(req.Context(), `
-					SELECT id, name, start_date, duration_days, participant_limit, timezone
-					FROM challenges
-					WHERE id = 1
-				`).Scan(&id, &name, &startDate, &durationDays, &participantLimit, &timezone)
-				if err != nil {
-					httpx.WriteError(w, http.StatusInternalServerError, "internal_error", "could not load challenge")
-					return
-				}
-				httpx.WriteJSON(w, http.StatusOK, map[string]any{
-					"challenge": map[string]any{
-						"id":                id,
-						"name":              name,
-						"start_date":        startDate,
-						"duration_days":     durationDays,
-						"participant_limit": participantLimit,
-						"timezone":          timezone,
-					},
-				})
-			})
-		})
+	subjectRepo := subject.NewPGRepository(pool)
+	subjectSvc := subject.NewService(subjectRepo)
+	subjectHandler := subject.NewHandler(subjectSvc)
+
+	return router.New(&router.Dependencies{
+		AuthService:      authSvc,
+		AuthHandler:      authHandler,
+		UserHandler:      userHandler,
+		ChallengeHandler: challengeHandler,
+		SubjectHandler:   subjectHandler,
 	})
-
-	return r
 }
 
 func main() {
@@ -104,5 +68,5 @@ func main() {
 	cookieSecure := os.Getenv("COOKIE_SECURE") == "true"
 
 	log.Printf("API listening on :%s", port)
-	log.Fatal(http.ListenAndServe(":"+port, newRouter(pool, cookieSecure)))
+	log.Fatal(http.ListenAndServe(":"+port, buildRouter(pool, cookieSecure)))
 }

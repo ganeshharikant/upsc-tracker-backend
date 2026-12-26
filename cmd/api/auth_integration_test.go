@@ -132,7 +132,7 @@ func doAvatarUpload(t *testing.T, h http.Handler, method, path string, payload [
 
 func TestAuthAndProfileIntegration(t *testing.T) {
 	pool := setupTestDB(t)
-	h := newRouter(pool, false)
+	h := buildRouter(pool, false)
 
 	// 1. Private access denied without session
 	if rec := doJSON(t, h, http.MethodGet, "/api/v1/users/me", nil); rec.Code != http.StatusUnauthorized {
