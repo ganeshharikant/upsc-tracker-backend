@@ -12,9 +12,12 @@ import (
 	"upsc-tracker-backend/internal/auth"
 	"upsc-tracker-backend/internal/challenge"
 	"upsc-tracker-backend/internal/database"
+	"upsc-tracker-backend/internal/ranking"
+	"upsc-tracker-backend/internal/report"
 	"upsc-tracker-backend/internal/router"
 	"upsc-tracker-backend/internal/session"
 	"upsc-tracker-backend/internal/subject"
+	"upsc-tracker-backend/internal/test"
 	"upsc-tracker-backend/internal/user"
 	"upsc-tracker-backend/migrations"
 )
@@ -43,6 +46,18 @@ func buildRouter(pool *pgxpool.Pool, cookieSecure bool) http.Handler {
 	sessionSvc := session.NewService(sessionRepo, 1)
 	sessionHandler := session.NewHandler(sessionSvc)
 
+	testRepo := test.NewPGRepository(pool)
+	testSvc := test.NewService(testRepo)
+	testHandler := test.NewHandler(testSvc)
+
+	reportRepo := report.NewPGRepository(pool)
+	reportSvc := report.NewService(reportRepo, 1)
+	reportHandler := report.NewHandler(reportSvc)
+
+	rankingRepo := ranking.NewPGRepository(pool)
+	rankingSvc := ranking.NewService(rankingRepo, 1)
+	rankingHandler := ranking.NewHandler(rankingSvc)
+
 	return router.New(&router.Dependencies{
 		AuthService:      authSvc,
 		AuthHandler:      authHandler,
@@ -50,6 +65,9 @@ func buildRouter(pool *pgxpool.Pool, cookieSecure bool) http.Handler {
 		ChallengeHandler: challengeHandler,
 		SubjectHandler:   subjectHandler,
 		SessionHandler:   sessionHandler,
+		TestHandler:      testHandler,
+		ReportHandler:    reportHandler,
+		RankingHandler:   rankingHandler,
 	})
 }
 

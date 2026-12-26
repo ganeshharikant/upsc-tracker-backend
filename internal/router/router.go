@@ -7,8 +7,11 @@ import (
 
 	"upsc-tracker-backend/internal/auth"
 	"upsc-tracker-backend/internal/challenge"
+	"upsc-tracker-backend/internal/ranking"
+	"upsc-tracker-backend/internal/report"
 	"upsc-tracker-backend/internal/session"
 	"upsc-tracker-backend/internal/subject"
+	"upsc-tracker-backend/internal/test"
 	"upsc-tracker-backend/internal/user"
 )
 
@@ -19,6 +22,9 @@ type Dependencies struct {
 	ChallengeHandler *challenge.Handler
 	SubjectHandler   *subject.Handler
 	SessionHandler   *session.Handler
+	TestHandler      *test.Handler
+	ReportHandler    *report.Handler
+	RankingHandler   *ranking.Handler
 }
 
 func New(deps *Dependencies) http.Handler {
@@ -61,6 +67,17 @@ func New(deps *Dependencies) http.Handler {
 			priv.Post("/slots/{id}/resume", deps.SessionHandler.Resume)
 			priv.Post("/slots/{id}/heartbeat", deps.SessionHandler.Heartbeat)
 			priv.Post("/slots/{id}/stop", deps.SessionHandler.Stop)
+
+			priv.Get("/tests", deps.TestHandler.List)
+			priv.Post("/slots/{id}/analysis", deps.TestHandler.SubmitAnalysis)
+
+			priv.Get("/reports/daily", deps.ReportHandler.Daily)
+			priv.Get("/reports/weekly", deps.ReportHandler.Weekly)
+			priv.Get("/reports/monthly", deps.ReportHandler.Monthly)
+			priv.Get("/reports/heatmap", deps.ReportHandler.Heatmap)
+
+			priv.Get("/rankings/weekly", deps.RankingHandler.Weekly)
+			priv.Get("/rankings/history", deps.RankingHandler.History)
 		})
 	})
 
